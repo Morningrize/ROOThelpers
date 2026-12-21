@@ -40,10 +40,12 @@ public:
 
   [[nodiscard]] T *releaseToDirectory(TDirectory *dir = gDirectory) {
     if (!obj_) {
-      throw std::invalid_argument("ROOTObjectManager: already transferred");
+      throw std::invalid_argument(
+          "ROOTObjectManager::releaseToDirectory: already transferred");
     }
     if (dir == nullptr) {
-      throw std::invalid_argument("ROOTObjectManager: directory is null");
+      throw std::invalid_argument(
+          "ROOTObjectManager::releaseToDirectory: directory is null");
     }
     T *raw = obj_.get();
     obj_->SetDirectory(dir);

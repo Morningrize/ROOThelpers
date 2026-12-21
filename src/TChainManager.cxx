@@ -51,11 +51,11 @@ bool inputFileContainsTree(TFile *file, const std::string &tree_name) {
 TObjArray *getLeaves(TTree *tree) {
   TObjArray *leaves = nullptr;
   if (tree == nullptr) {
-    throw std::invalid_argument("TChainManager: TTree is null");
+    throw std::invalid_argument("getLeaves: TTree is null");
   }
   leaves = tree->GetListOfLeaves();
   if (leaves == nullptr) {
-    throw std::runtime_error("TChainManager: leaf list is null for TTree");
+    throw std::runtime_error("getLeaves: leaf list is null for TTree");
   }
   return leaves;
 }
@@ -67,12 +67,12 @@ std::set<std::string> collectLeafNames(TTree *tree) {
     auto *leaf = dynamic_cast<TLeaf *>(obj);
     if (leaf == nullptr) {
       throw std::runtime_error(
-          "TChainManager: TLeaf is null while processing TTree");
+          "collectLeafNames: TLeaf is null while processing TTree");
     }
     std::string leaf_name = leaf->GetName();
     std::string leaf_type = leaf->GetTypeName();
     if (leaf_name.empty() || leaf_type.empty()) {
-      throw std::runtime_error("TChainManager: invalid TLeaf");
+      throw std::runtime_error("collectLeafNames: invalid TLeaf");
     }
     std::string leaf_name_type = leaf_name;
     leaf_name_type += "_";
@@ -106,7 +106,7 @@ std::size_t computeFingerprint(TTree *tree, Long64_t sample_count) {
       auto *leaf = dynamic_cast<TLeaf *>(obj);
       if (leaf == nullptr) {
         throw std::runtime_error(
-            "TChainManager: TLeaf is null while processing TTree");
+            "computeFingerprint: TLeaf is null while processing TTree");
       }
       auto leaf_value_bits = std::bit_cast<std::uint64_t>(leaf->GetValue());
       combineFingerprint(fingerprint, leaf_value_bits);
@@ -123,29 +123,34 @@ TChainManager::TChainManager(std::vector<std::string> files,
       options_(options) {
 
   if (files_.empty()) {
-    throw std::invalid_argument("TChainManager: input file list is empty");
+    throw std::invalid_argument(
+        "TChainManager::TChainManager: input file list is empty");
   }
 
   for (const auto &file : files_) {
     if (file.empty()) {
       throw std::invalid_argument(
-          "TChainManager: input file list contains an empty path");
+          "TChainManager::TChainManager: input file list contains an empty "
+          "path");
     }
   }
 
   if (tree_name_.empty()) {
-    throw std::invalid_argument("TChainManager: tree name is empty");
+    throw std::invalid_argument(
+        "TChainManager::TChainManager: tree name is empty");
   }
 
   if (options_.duplicate_sample_count < 1 && options_.check_duplicates) {
-    throw std::invalid_argument("TChainManager: duplicate_sample_count must be "
-                                "> 0 when duplicate checking is enabled");
+    throw std::invalid_argument(
+        "TChainManager::TChainManager: duplicate_sample_count must be > 0 "
+        "when duplicate checking is enabled");
   }
 
   if (options_.duplicate_sample_count > MAX_SAMPLE_COUNT &&
       options_.check_duplicates) {
     throw std::invalid_argument(
-        "TChainManager: duplicate_sample_count exceeds maximum of " +
+        "TChainManager::TChainManager: duplicate_sample_count exceeds maximum "
+        "of " +
         std::to_string(MAX_SAMPLE_COUNT));
   }
 }
@@ -159,18 +164,20 @@ ROOTObjectManager<TChain> TChainManager::build() const {
 
     if (!inputFileExist(filename)) {
       throw std::invalid_argument(
-          "TChainManager: input file does not exist or isn't a regular file: " +
+          "TChainManager::build: input file does not exist or isn't a regular "
+          "file: " +
           filename);
     }
 
     std::unique_ptr<TFile> file(TFile::Open(filename.c_str(), "READ"));
     if (!inputFileReadable(file.get())) {
       throw std::invalid_argument(
-          "TChainManager: input file is not readable by ROOT: " + filename);
+          "TChainManager::build: input file is not readable by ROOT: " +
+          filename);
     }
     if (!inputFileContainsTree(file.get(), tree_name_)) {
       throw std::invalid_argument(
-          "TChainManager: input file: " + filename +
+          "TChainManager::build: input file: " + filename +
           " does not contain a TTree named: " + tree_name_);
     }
 
@@ -179,7 +186,8 @@ ROOTObjectManager<TChain> TChainManager::build() const {
     
     if (tree->GetEntries() == 0) {
       throw std::invalid_argument(
-        "TChainManager: tree '" + tree_name_ + "' in file '" + filename + "' has zero entries");
+          "TChainManager::build: tree '" + tree_name_ + "' in file '" +
+          filename + "' has zero entries");
     }
 
     if (options_.validate_tree_structure) {
@@ -189,7 +197,8 @@ ROOTObjectManager<TChain> TChainManager::build() const {
         auto leaf_set = collectLeafNames(tree);
         if (reference_leaf_set != leaf_set) {
           throw std::invalid_argument(
-              "TChainManager: leaf structure mismatch in file: " + filename);
+              "TChainManager::build: leaf structure mismatch in file: " +
+              filename);
         }
       }
     }
@@ -210,7 +219,8 @@ ROOTObjectManager<TChain> TChainManager::build() const {
   for (const auto &filename : files_) {
     if (chain->Add(filename.c_str()) == 0) {
       throw std::runtime_error(
-          "TChainManager: failed to add input file to chain: " + filename);
+          "TChainManager::build: failed to add input file to chain: " +
+          filename);
     }
   }
   return chain;
